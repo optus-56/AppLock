@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
+import android.view.Choreographer
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
@@ -22,20 +23,41 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import com.lockly.app.LocklyApplication
 import com.lockly.app.R
 import com.lockly.app.data.preferences.LockRepository
+import com.lockly.app.monitoring.LockCover
 import com.lockly.app.monitoring.LockScreenState
 import com.lockly.app.security.AppLockManager
 import com.lockly.app.security.BiometricAuthenticator
 import com.lockly.app.security.BiometricEvent
 import com.lockly.app.system.ProtectionAccess
 import com.lockly.app.ui.theme.LocklyTheme
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * In-memory cache of app labels and icons so repeat locks render instantly.
+ */
+object IconCache {
+    private val labels = ConcurrentHashMap<String, String>()
+    private val icons = ConcurrentHashMap<String, ImageBitmap>()
+
+    fun label(pkg: String): String? = labels[pkg]
+    fun icon(pkg: String): ImageBitmap? = icons[pkg]
+
+    fun put(pkg: String, label: String, icon: ImageBitmap?) {
+        labels[pkg] = label
+        if (icon != null) icons[pkg] = icon
+    }
+}
 
 /**
  * Full-screen verification surface shown above a protected app.
@@ -82,6 +104,16 @@ class LockActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Remove the open/close animation so the protected app is not visible while the
+        // lock screen animates in.
+        if (Build.VERSION.SDK_INT >= 34) {
+            overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, 0, 0)
+            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, 0, 0)
+        } else {
+            @Suppress("DEPRECATION")
+            overridePendingTransition(0, 0)
+        }
 
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -145,6 +177,10 @@ class LockActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         resumeGeneration++
+        // Remove the accessibility cover as soon as the first lock-screen frames are drawn.
+        Choreographer.getInstance().postFrameCallback {
+            Choreographer.getInstance().postFrameCallback { LockCover.hide() }
+        }
         if (completed) return
 
         lifecycleScope.launch {
@@ -226,35 +262,62 @@ class LockActivity : FragmentActivity() {
         super.onDestroy()
     }
 
+    /**
+     * Shows the lock UI immediately. Label and icon come from [IconCache] when available;
+     * otherwise they are loaded off the main thread and filled in once ready.
+     */
     private fun loadTarget(packageName: String) {
         targetPackage = packageName
-        val packageManager = packageManager
-        val info = runCatching { packageManager.getApplicationInfo(packageName, 0) }.getOrNull()
-        appLabel = info?.let {
-            runCatching { packageManager.getApplicationLabel(it).toString() }.getOrNull()
-        }?.takeIf { it.isNotBlank() } ?: packageName
 
-        val icon = info?.let {
-            runCatching {
-                packageManager.getApplicationIcon(it)
-                    .toBitmap(width = 144, height = 144)
-                    .asImageBitmap()
-            }.getOrNull()
+        val cachedLabel = IconCache.label(packageName)
+        val cachedIcon = IconCache.icon(packageName)
+        appLabel = cachedLabel ?: packageName
+
+        // Drop any icon left over from a previously shown package.
+        if (cachedIcon == null) {
+            uiState = uiState.copy(appIcon = null)
         }
 
         val deviceSecure = ProtectionAccess.isDeviceSecure(this)
-        val biometricAvailable = authenticator.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
 
         updateState(
             packageName = packageName,
             appLabel = appLabel,
-            appIcon = icon,
+            appIcon = cachedIcon,
             phase = if (deviceSecure) LockPhase.IDLE else LockPhase.BLOCKED,
             messageRes = if (deviceSecure) R.string.lock_tap_fingerprint else R.string.lock_no_screen_lock_body,
             showCredentialFallback = Build.VERSION.SDK_INT < Build.VERSION_CODES.R,
             deviceSecure = deviceSecure,
-            biometricAvailable = biometricAvailable,
         )
+
+        if (cachedLabel != null && cachedIcon != null) return
+
+        val pm = packageManager
+        lifecycleScope.launch(Dispatchers.Default) {
+            val info = runCatching { pm.getApplicationInfo(packageName, 0) }.getOrNull()
+            val label = info?.let {
+                runCatching { pm.getApplicationLabel(it).toString() }.getOrNull()
+            }?.takeIf { it.isNotBlank() } ?: packageName
+            val icon = info?.let {
+                runCatching {
+                    pm.getApplicationIcon(it)
+                        .toBitmap(width = 144, height = 144)
+                        .asImageBitmap()
+                }.getOrNull()
+            }
+            IconCache.put(packageName, label, icon)
+
+            withContext(Dispatchers.Main) {
+                // Ignore stale results if the target changed while loading.
+                if (targetPackage != packageName) return@withContext
+                appLabel = label
+                // Copy directly so we don't clear the current status message or phase.
+                uiState = uiState.copy(
+                    appLabel = label,
+                    appIcon = icon ?: uiState.appIcon,
+                )
+            }
+        }
     }
 
     private fun maybeAutoPrompt() {
@@ -494,7 +557,7 @@ class LockActivity : FragmentActivity() {
     private fun updateState(
         packageName: String? = null,
         appLabel: String? = null,
-        appIcon: androidx.compose.ui.graphics.ImageBitmap? = null,
+        appIcon: ImageBitmap? = null,
         phase: LockPhase? = null,
         messageRes: Int? = null,
         showCredentialFallback: Boolean? = null,

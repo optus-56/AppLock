@@ -77,6 +77,14 @@ class AppMonitorService : Service() {
     private var lastLockEventTimestamp = 0L
     private var lastDebugState: String? = null
 
+    // Cached list of packages that can never be locked. Refreshing it on every poll is slow.
+    private var cachedExcluded: Collection<String> = emptySet()
+    private var excludedLoadedAt = 0L
+
+    private val isDebuggable: Boolean by lazy {
+        applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+    }
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
@@ -162,6 +170,8 @@ class AppMonitorService : Service() {
         serviceScope.launch {
             // Wait for the persisted settings before the first evaluation.
             settings = lockRepository.currentSettings()
+            // Warm the excluded-packages cache so the first poll is not slowed down.
+            excludedPackages(SystemClock.elapsedRealtime())
             while (isActive) {
                 if (!screenOn.value) {
                     screenOn.first { it }
@@ -192,6 +202,14 @@ class AppMonitorService : Service() {
         super.onDestroy()
     }
 
+    private suspend fun excludedPackages(now: Long): Collection<String> {
+        if (excludedLoadedAt == 0L || now - excludedLoadedAt > EXCLUDED_REFRESH_MS) {
+            cachedExcluded = installedAppsRepository.nonLockablePackages()
+            excludedLoadedAt = now
+        }
+        return cachedExcluded
+    }
+
     private suspend fun evaluateForeground() {
         val latest = settings ?: return
         if (!latest.protectionEnabled) {
@@ -211,10 +229,9 @@ class AppMonitorService : Service() {
 
         val pollResult = detector.pollForeground()
         val current = pollResult.current ?: return
-        val excluded = installedAppsRepository.nonLockablePackages()
-        val effectiveLocked = latest.lockedPackages - excluded
-        val timeoutMillis = latest.relockTimeoutSeconds * 1_000L
         val now = SystemClock.elapsedRealtime()
+        val effectiveLocked = latest.lockedPackages - excludedPackages(now)
+        val timeoutMillis = latest.relockTimeoutSeconds * 1_000L
 
         val decision: LockDecision
         val targetSample: ForegroundSample
@@ -251,10 +268,12 @@ class AppMonitorService : Service() {
         }
 
         val foreground = targetSample.packageName
-        debugState(
-            "fg=$foreground decision=$decision authorized=${appLockManager.isAuthorized(foreground)} " +
-                "protected=${foreground in effectiveLocked}",
-        )
+        if (isDebuggable) {
+            debugState(
+                "fg=$foreground decision=$decision authorized=${appLockManager.isAuthorized(foreground)} " +
+                    "protected=${foreground in effectiveLocked}",
+            )
+        }
 
         if (decision == LockDecision.LOCK) {
             val isNewTarget = foreground != lastLockPackage
@@ -273,19 +292,15 @@ class AppMonitorService : Service() {
     }
 
     private fun launchLockScreen(packageName: String) {
-        debugState("launch lock screen for $packageName")
-        if (!Settings.canDrawOverlays(this)) {
-            // Attempt anyway: some OEM builds allow it, but never claim this is reliable.
-            Log.w(TAG, "Overlay permission missing; lock screen launch may be blocked")
-        }
         val intent = LockActivity.createIntent(this, packageName).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)
+            addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
         try {
             startActivity(intent)
         } catch (error: Exception) {
-            Log.w(TAG, "Could not launch lock screen")
+            Log.w(TAG, "Could not launch lock screen", error)
         }
+        debugState("launch lock screen for $packageName")
     }
 
     private fun createNotificationChannel() {
@@ -364,7 +379,7 @@ class AppMonitorService : Service() {
     }
 
     private fun debugState(message: String) {
-        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (!isDebuggable) return
         if (message == lastDebugState) return
         lastDebugState = message
         Log.d(TAG, message)
@@ -390,9 +405,10 @@ class AppMonitorService : Service() {
         private const val ACTION_START = "com.lockly.app.action.START"
         private const val ACTION_STOP = "com.lockly.app.action.STOP"
 
-        private const val POLL_INTERVAL_MS = 350L
+        private const val POLL_INTERVAL_MS = 120L
         private const val LOCK_RETRY_INTERVAL_MS = 2_000L
         private const val ACCESS_REFRESH_MS = 5_000L
+        private const val EXCLUDED_REFRESH_MS = 30_000L
 
         fun start(context: Context) {
             val intent = Intent(context, AppMonitorService::class.java).setAction(ACTION_START)
