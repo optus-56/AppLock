@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Base.Theme.Lockly" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/lockly_black</item>
+        <item name="android:colorAccent">@color/lockly_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+
+    <style name="Theme.Lockly" parent="Base.Theme.Lockly" />
+
+    <style name="Theme.Lockly.Lock" parent="Base.Theme.Lockly">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowBackground">@color/lockly_black</item>
+    </style>
+</resources>

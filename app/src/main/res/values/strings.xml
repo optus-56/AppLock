@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Lockly</string>
+    <string name="app_tagline">Your apps. Your eyes only.</string>
+
+    <!-- Actions -->
+    <string name="action_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="action_manage">Manage</string>
+    <string name="action_manage_apps">Manage apps</string>
+    <string name="action_done">Done</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_not_now">Not now</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="action_choose_apps">Choose apps</string>
+    <string name="action_turn_on">Turn on protection</string>
+    <string name="action_turn_off">Turn off</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_review_setup">Review setup</string>
+    <string name="action_fix_permissions">Fix permissions</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_open">Open</string>
+    <string name="action_close">Close</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_apps">Apps</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_eyebrow">APP PROTECTION</string>
+    <string name="dashboard_subtitle">Private by design</string>
+    <string name="status_active">Protection active</string>
+    <string name="status_setup">Setup required</string>
+    <string name="status_off">Protection off</string>
+    <string name="status_degraded">Action needed</string>
+    <string name="status_starting">Starting protection</string>
+    <string name="status_service_error">Protection couldn\'t start</string>
+    <string name="hero_active_title">You\'re protected</string>
+    <string name="hero_setup_title">Finish setting up</string>
+    <string name="hero_off_title">Protection is paused</string>
+    <string name="hero_degraded_title">Protection needs attention</string>
+    <string name="hero_active_body">Lockly asks for your fingerprint or screen lock before any protected app opens.</string>
+    <string name="hero_setup_body">Grant the required system access below, then activate protection. Nothing leaves this device.</string>
+    <string name="hero_off_body">Your selections are saved. Turn protection back on whenever you\'re ready.</string>
+    <string name="hero_degraded_body">Some required access was removed. Restore it so Lockly can keep guarding your apps.</string>
+    <string name="hero_service_error_body">Android stopped the protection service from starting. Open Lockly from the foreground and try again.</string>
+    <string name="hero_btn_manage">Manage apps</string>
+    <string name="hero_btn_activate">Activate protection</string>
+    <string name="hero_btn_setup">Review setup</string>
+    <string name="hero_btn_fix">Review access</string>
+    <string name="fingerprint_or_pin">Fingerprint or screen lock</string>
+    <string name="relock_after">Re-lock after %1$s</string>
+    <string name="section_protected_apps">Protected apps</string>
+    <string name="section_security">Security</string>
+    <string name="section_setup">Before you activate</string>
+    <string name="no_apps_title">Nothing protected yet</string>
+    <string name="no_apps_body">Choose the apps you want Lockly to guard. You can change this anytime.</string>
+    <string name="privacy_footer">No accounts. No analytics. No biometric data stored.</string>
+    <string name="dashboard_stat_apps">Protected apps</string>
+    <string name="dashboard_stat_auth">Verification</string>
+    <string name="dashboard_stat_auth_value">Biometric or PIN</string>
+    <string name="dashboard_no_battery">Set Lockly to Unrestricted</string>
+    <string name="settings_row_subtitle">Re-lock timing, access, and reliability</string>
+    <string name="locked_apps_more">+%1$d</string>
+    <string name="protected_apps_count">%1$d protected</string>
+    <string name="setup_required_badge">Required</string>
+    <string name="setup_recommended_badge">Recommended</string>
+    <string name="setup_ready">Ready</string>
+    <string name="setup_missing">Not set</string>
+    <string name="setup_off">Off</string>
+    <string name="access_usage_title">Usage access</string>
+    <string name="access_usage_desc">Lets Lockly notice which app comes to the foreground. Only package names are read — never screen content.</string>
+    <string name="access_overlay_title">Display over other apps</string>
+    <string name="access_overlay_desc">Lets Lockly cover a protected app instantly. Android blocks background apps from showing screens without it.</string>
+    <string name="access_lock_title">Screen lock &amp; biometrics</string>
+    <string name="access_lock_desc">A secure PIN, pattern, password, or fingerprint is required to verify it\'s really you.</string>
+    <string name="access_notifications_title">Notifications</string>
+    <string name="access_notifications_desc">Shows the ongoing protection status and helps Android keep the service alive. Recommended, not required.</string>
+    <string name="access_battery_title">Battery optimization</string>
+    <string name="access_battery_desc">Set Lockly to Unrestricted so Samsung\'s battery saver doesn\'t stop monitoring. Recommended, not required.</string>
+    <string name="access_battery_unrestricted">Unrestricted</string>
+    <string name="access_battery_optimized">Optimized</string>
+    <string name="access_notifications_off">Off</string>
+    <string name="access_notifications_on">On</string>
+    <string name="access_biometric_enrolled">Biometric ready</string>
+    <string name="access_device_secure">Device secure</string>
+    <string name="access_screen_lock_missing">No secure lock</string>
+    <string name="access_biometric_missing">No biometrics</string>
+    <string name="access_ready_state">Ready</string>
+    <string name="setup_footnote">Lockly uses these only to lock the apps you select. Nothing is uploaded.</string>
+
+    <!-- Permission dialogs -->
+    <string name="usage_dialog_title">Allow usage access?</string>
+    <string name="usage_dialog_body">Android requires Usage access so Lockly can tell when one of your protected apps opens. Lockly reads only the package name of the app currently on screen. It cannot read screen content, keystrokes, or personal data, and nothing is uploaded.</string>
+    <string name="overlay_dialog_title">Allow display over other apps?</string>
+    <string name="overlay_dialog_body">Android blocks apps from opening a screen on top of another app unless you grant this. Lockly uses it only to show the lock screen above an app you chose to protect. It does not draw ads or content over other apps.</string>
+    <string name="notifications_dialog_title">Allow notifications?</string>
+    <string name="notifications_dialog_body">Lockly shows one quiet, ongoing notification while protection is active. Android uses it to keep the foreground service alive. No promotional notifications are sent.</string>
+    <string name="battery_dialog_title">Remove battery limits?</string>
+    <string name="battery_dialog_body">Samsung and Android may stop background services to save power. Setting Lockly to Unrestricted makes protection more reliable. This uses a small amount of battery while the screen is on.</string>
+    <string name="security_dialog_title">Set up a screen lock</string>
+    <string name="security_dialog_body">Lockly needs a secure PIN, pattern, password, or biometric enrolled on this device. Without one, protected apps cannot be safely unlocked.</string>
+
+    <!-- Apps screen -->
+    <string name="apps_title">Applications</string>
+    <string name="apps_subtitle">Choose what Lockly should protect</string>
+    <string name="apps_search_hint">Search apps</string>
+    <string name="apps_search_clear">Clear search</string>
+    <string name="apps_loading">Reading installed apps…</string>
+    <string name="apps_empty_search_title">No apps found</string>
+    <string name="apps_empty_search_body">Try a different app name or package name.</string>
+    <string name="apps_empty_title">No launchable apps found</string>
+    <string name="apps_empty_body">Lockly could not find any installed apps with a launcher icon.</string>
+    <string name="apps_footer_note">Changes save automatically.</string>
+    <string name="apps_filter_all">All apps</string>
+    <string name="apps_filter_protected">Protected</string>
+    <string name="apps_protected_count">%1$d of %2$d protected</string>
+    <string name="apps_toggle_desc">Protect %1$s</string>
+    <string name="apps_locked_state">Protected</string>
+    <string name="apps_unlocked_state">Not protected</string>
+    <string name="apps_selected_badge">Protected</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_subtitle">Make protection fit your routine.</string>
+    <string name="settings_protection_section">Protection</string>
+    <string name="settings_protection_title">App protection</string>
+    <string name="settings_protection_on">Lockly is watching for protected apps.</string>
+    <string name="settings_protection_off">No apps will be locked while this is off.</string>
+    <string name="settings_protection_needs_setup">Complete setup with the switch off to turn protection on.</string>
+    <string name="settings_relock_section">Re-lock timing</string>
+    <string name="settings_relock_desc">Ask again after you leave a protected app for:</string>
+    <string name="settings_relock_immediately">Immediately</string>
+    <string name="settings_relock_15">15 sec</string>
+    <string name="settings_relock_30">30 sec</string>
+    <string name="settings_relock_60">1 min</string>
+    <string name="settings_relock_300">5 min</string>
+    <string name="settings_relock_immediately_hint">Most secure, but brief app switches may ask again.</string>
+    <string name="settings_relock_timed_hint">Brief switches within this window won\'t ask again.</string>
+    <string name="settings_notifications_section">Notification</string>
+    <string name="settings_notifications_title">Ongoing notification</string>
+    <string name="settings_notifications_desc_shown">Shown while protection is on. Android requires a notification for the protection service.</string>
+    <string name="settings_notifications_desc_hidden">Hidden in Android settings. Protection keeps running, but Android may still list it under active apps.</string>
+    <string name="settings_notifications_state_shown">Shown</string>
+    <string name="settings_notifications_state_hidden">Hidden</string>
+    <string name="notification_settings_dialog_title">Ongoing notification</string>
+    <string name="notification_settings_dialog_body">Android requires Lockly to keep a notification while protection runs. To hide it, turn off the \"App protection\" notification channel on the next screen. Locking keeps working, but Android may still show it in its active-apps list.</string>
+    <string name="settings_access_section">Access &amp; reliability</string>
+    <string name="settings_about_section">About Lockly</string>
+    <string name="settings_turn_off_title">Turn off protection?</string>
+    <string name="settings_turn_off_body">Protected apps will open without verification until you turn protection back on. Your app selections stay saved.</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_limitations_title">Samsung &amp; Android notes</string>
+    <string name="settings_limitations_body">Usage events can lag by a fraction of a second. On One UI, set Battery usage to Unrestricted and avoid putting Lockly to sleep. Secure Folder apps and work profiles are managed separately and are not covered. Lockly is a privacy speed bump, not a tamper-proof security boundary.</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_body">Lockly stores only your app selections and timing preference on this device. Biometric verification is handled entirely by Android; Lockly never sees or stores fingerprint data.</string>
+    <string name="settings_data_section">Stored on this device</string>
+    <string name="settings_open_app_settings">Open Android app settings</string>
+    <string name="settings_protection_stopped">Protection turned off</string>
+    <string name="settings_protection_started">Protection activated</string>
+    <string name="settings_complete_steps">Complete the required steps below first</string>
+
+    <!-- Lock screen -->
+    <string name="lock_title">App Locked</string>
+    <string name="lock_subtitle">Verify your identity to continue</string>
+    <string name="lock_app_is_protected">%1$s is protected</string>
+    <string name="lock_waiting">Waiting for fingerprint…</string>
+    <string name="lock_tap_fingerprint">Tap the fingerprint to verify</string>
+    <string name="lock_use_device_pin">Use device PIN</string>
+    <string name="lock_close_app">Close protected app</string>
+    <string name="lock_unlocked">Unlocked</string>
+    <string name="lock_biometric_prompt_title">Unlock %1$s</string>
+    <string name="lock_biometric_prompt_subtitle">Verify your identity to continue</string>
+    <string name="lock_biometric_prompt_description">Use your fingerprint or secure screen lock. Android handles verification.</string>
+    <string name="lock_error_cancelled">Authentication cancelled. The app stays locked.</string>
+    <string name="lock_error_failed">Fingerprint not recognized. Try again.</string>
+    <string name="lock_error_lockout">Too many attempts. Use your device PIN or try again later.</string>
+    <string name="lock_error_lockout_permanent">Fingerprint unlock is locked. Use your device PIN or unlock it in system settings.</string>
+    <string name="lock_error_none_enrolled">No fingerprint is set up. Use your device PIN or add a fingerprint in settings.</string>
+    <string name="lock_error_unavailable">Biometric authentication isn\'t available right now.</string>
+    <string name="lock_error_security_update">A device security update is required before biometrics can be used.</string>
+    <string name="lock_error_timeout">Authentication timed out. Try again.</string>
+    <string name="lock_error_generic">Couldn\'t verify your identity. Try again.</string>
+    <string name="lock_no_screen_lock_title">Screen lock required</string>
+    <string name="lock_no_screen_lock_body">Set a PIN, pattern, password, or fingerprint to protect your apps.</string>
+    <string name="lock_open_security_settings">Open security settings</string>
+    <string name="lock_add_fingerprint">Add a fingerprint</string>
+    <string name="lock_biometric_enroll_title">Add a fingerprint</string>
+    <string name="lock_biometric_enroll_body">Lockly works with your device\'s enrolled biometrics. Add a fingerprint in system settings, then return here.</string>
+    <string name="lock_device_credential_title">Confirm it\'s you</string>
+    <string name="lock_device_credential_desc">Enter your device PIN, pattern, or password.</string>
+    <string name="lock_auth_action">Unlock with fingerprint</string>
+    <string name="lock_auth_retry">Unlock again</string>
+    <string name="lock_privacy_footer">Verified by Android · Biometrics stay on this device</string>
+    <string name="lock_protected_by">PROTECTED BY LOCKLY</string>
+    <string name="lock_close_hint">Use Back to close the protected app</string>
+    <string name="lock_authenticating">Verifying…</string>
+
+    <!-- Notification -->
+    <string name="notification_channel_name">App protection</string>
+    <string name="notification_channel_description">Ongoing status while Lockly protects your apps.</string>
+    <string name="notification_active_title">Lockly protection is on</string>
+    <plurals name="notification_active_text">
+        <item quantity="one">Protecting %1$d app</item>
+        <item quantity="other">Protecting %1$d apps</item>
+    </plurals>
+    <string name="notification_no_apps_text">No apps selected yet</string>
+    <string name="notification_warning_title">Lockly needs attention</string>
+    <string name="notification_warning_usage">Usage access is missing. Tap to restore protection.</string>
+    <string name="notification_warning_overlay">Display over other apps is missing. Tap to restore protection.</string>
+    <string name="notification_warning_screen_lock">A secure screen lock is required.</string>
+    <string name="notification_warning_generic">Some access was removed. Tap to review.</string>
+    <string name="notification_action_review">Review</string>
+
+    <!-- Accessibility -->
+    <string name="cd_security_status">Security status</string>
+    <string name="cd_open_settings">Open settings</string>
+    <string name="cd_lock_icon">Locked</string>
+    <string name="cd_fingerprint">Authenticate with fingerprint</string>
+    <string name="cd_app_icon">App icon</string>
+    <string name="cd_app_logo">Lockly logo</string>
+    <string name="cd_protected_app">Protected app</string>
+    <string name="cd_show_password">Show</string>
+    <string name="cd_app_badge">%1$s, protected</string>
+</resources>

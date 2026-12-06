@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Lockly" parent="Base.Theme.Lockly">
+        <item name="android:windowSplashScreenBackground">@color/lockly_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/lockly_black</item>
+    </style>
+
+    <style name="Theme.Lockly.Lock" parent="Base.Theme.Lockly">
+        <item name="android:windowDisablePreview">true</item>
+        <item name="android:windowBackground">@color/lockly_black</item>
+        <item name="android:windowSplashScreenBackground">@color/lockly_black</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_transparent</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/lockly_black</item>
+    </style>
+</resources>
