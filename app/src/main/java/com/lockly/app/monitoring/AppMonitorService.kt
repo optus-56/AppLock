@@ -16,7 +16,6 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -41,6 +40,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withContext
 
 /**
  * Long-running foreground service that watches for protected apps becoming visible and shows
@@ -62,6 +62,7 @@ class AppMonitorService : Service() {
     private lateinit var accessRepository: AccessRepository
     private lateinit var detector: ForegroundAppDetector
     private lateinit var notificationManager: NotificationManager
+    private lateinit var privacyCover: PrivacyCover
 
     private val screenOn = MutableStateFlow(true)
     private val pollWakeSignal = Channel<Unit>(Channel.CONFLATED)
@@ -80,6 +81,8 @@ class AppMonitorService : Service() {
     // Cached list of packages that can never be locked. Refreshing it on every poll is slow.
     private var cachedExcluded: Collection<String> = emptySet()
     private var excludedLoadedAt = 0L
+    private var cachedSelectedPackages: Set<String>? = null
+    private var cachedEffectiveLocked: Set<String> = emptySet()
 
     private val isDebuggable: Boolean by lazy {
         applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
@@ -95,6 +98,7 @@ class AppMonitorService : Service() {
                     lastLockPackage = null
                     lastLockEventTimestamp = 0L
                     debugState("screen off")
+                    privacyCover.hide()
                 }
 
                 Intent.ACTION_USER_PRESENT -> {
@@ -121,6 +125,7 @@ class AppMonitorService : Service() {
         accessRepository = app.container.accessRepository
         detector = ForegroundAppDetector(this)
         notificationManager = getSystemService(NotificationManager::class.java)
+        privacyCover = PrivacyCover(this)
         val keyguard = getSystemService(KeyguardManager::class.java)
         val interactive = getSystemService(PowerManager::class.java)?.isInteractive ?: true
         screenOn.value = interactive && keyguard?.isKeyguardLocked != true
@@ -171,13 +176,17 @@ class AppMonitorService : Service() {
             // Wait for the persisted settings before the first evaluation.
             settings = lockRepository.currentSettings()
             // Warm the excluded-packages cache so the first poll is not slowed down.
-            excludedPackages(SystemClock.elapsedRealtime())
+            effectiveLockedPackages(settings?.lockedPackages.orEmpty(), SystemClock.elapsedRealtime())
             while (isActive) {
                 if (!screenOn.value) {
                     screenOn.first { it }
                 }
+                val pollStartedAt = SystemClock.elapsedRealtime()
                 evaluateForeground()
-                withTimeoutOrNull(POLL_INTERVAL_MS) {
+                // Query and dispatch time count toward the interval rather than extending it.
+                val remainingMillis = (POLL_INTERVAL_MS -
+                    (SystemClock.elapsedRealtime() - pollStartedAt)).coerceAtLeast(1L)
+                withTimeoutOrNull(remainingMillis) {
                     pollWakeSignal.receive()
                 }
             }
@@ -197,17 +206,23 @@ class AppMonitorService : Service() {
 
     override fun onDestroy() {
         serviceScope.cancel()
+        privacyCover.hide()
         runCatching { unregisterReceiver(screenReceiver) }
         MonitorRuntime.onServiceStopped()
         super.onDestroy()
     }
 
-    private suspend fun excludedPackages(now: Long): Collection<String> {
+    private fun effectiveLockedPackages(selectedPackages: Set<String>, now: Long): Set<String> {
         if (excludedLoadedAt == 0L || now - excludedLoadedAt > EXCLUDED_REFRESH_MS) {
             cachedExcluded = installedAppsRepository.nonLockablePackages()
             excludedLoadedAt = now
+            cachedSelectedPackages = null
         }
-        return cachedExcluded
+        if (cachedSelectedPackages != selectedPackages) {
+            cachedEffectiveLocked = selectedPackages - cachedExcluded
+            cachedSelectedPackages = selectedPackages
+        }
+        return cachedEffectiveLocked
     }
 
     private suspend fun evaluateForeground() {
@@ -230,7 +245,7 @@ class AppMonitorService : Service() {
         val pollResult = detector.pollForeground()
         val current = pollResult.current ?: return
         val now = SystemClock.elapsedRealtime()
-        val effectiveLocked = latest.lockedPackages - excludedPackages(now)
+        val effectiveLocked = effectiveLockedPackages(latest.lockedPackages, now)
         val timeoutMillis = latest.relockTimeoutSeconds * 1_000L
 
         val decision: LockDecision
@@ -291,13 +306,21 @@ class AppMonitorService : Service() {
         }
     }
 
-    private fun launchLockScreen(packageName: String) {
-        val intent = LockActivity.createIntent(this, packageName).apply {
+    private suspend fun launchLockScreen(packageName: String) = withContext(Dispatchers.Main.immediate) {
+        // The settings or screen state may have changed while this work was dispatched.
+        val latest = settings ?: return@withContext
+        if (!screenOn.value || !latest.protectionEnabled ||
+            packageName !in latest.lockedPackages || LockScreenState.visiblePackage != null ||
+            appLockManager.isAuthorized(packageName)
+        ) return@withContext
+        val intent = LockActivity.createIntent(this@AppMonitorService, packageName).apply {
             addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
         }
+        privacyCover.show()
         try {
             startActivity(intent)
         } catch (error: Exception) {
+            privacyCover.dismissToHome()
             Log.w(TAG, "Could not launch lock screen", error)
         }
         debugState("launch lock screen for $packageName")
@@ -405,7 +428,7 @@ class AppMonitorService : Service() {
         private const val ACTION_START = "com.lockly.app.action.START"
         private const val ACTION_STOP = "com.lockly.app.action.STOP"
 
-        private const val POLL_INTERVAL_MS = 120L
+        private const val POLL_INTERVAL_MS = 30L
         private const val LOCK_RETRY_INTERVAL_MS = 2_000L
         private const val ACCESS_REFRESH_MS = 5_000L
         private const val EXCLUDED_REFRESH_MS = 30_000L

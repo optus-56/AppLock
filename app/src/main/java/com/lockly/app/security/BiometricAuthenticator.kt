@@ -2,13 +2,11 @@ package com.lockly.app.security
 
 import android.os.Build
 import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
-import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import com.lockly.app.R
+import com.lockly.app.system.ProtectionAccess
 import java.util.concurrent.Executor
 
 sealed interface BiometricEvent {
@@ -33,11 +31,7 @@ class BiometricAuthenticator(
     private var prompt: BiometricPrompt? = null
 
     val allowedAuthenticators: Int
-        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            BIOMETRIC_STRONG or DEVICE_CREDENTIAL
-        } else {
-            BIOMETRIC_WEAK
-        }
+        get() = ProtectionAccess.allowedAuthenticators()
 
     val supportsCredentialInPrompt: Boolean
         get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
@@ -65,11 +59,9 @@ class BiometricAuthenticator(
             .setSubtitle(subtitle)
             .setDescription(description)
             .setConfirmationRequired(false)
+            .setAllowedAuthenticators(allowedAuthenticators)
             .apply {
-                if (supportsCredentialInPrompt) {
-                    setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
-                } else {
-                    setAllowedAuthenticators(BIOMETRIC_WEAK)
+                if (!supportsCredentialInPrompt) {
                     setNegativeButtonText(activity.getString(R.string.lock_use_device_pin))
                 }
             }

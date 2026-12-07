@@ -1,7 +1,6 @@
 package com.lockly.app.ui.lockscreen
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -160,7 +159,7 @@ fun LockScreen(
                     if (state.phase == LockPhase.SUCCESS) {
                         SuccessMark()
                     } else {
-                        FingerprintScanner(
+                        BiometricScanner(
                             active = state.phase == LockPhase.AUTHENTICATING,
                             onClick = onAuthenticate,
                         )
@@ -289,7 +288,7 @@ private fun AppChip(label: String) {
 }
 
 @Composable
-private fun FingerprintScanner(
+private fun BiometricScanner(
     active: Boolean,
     onClick: () -> Unit,
 ) {
@@ -372,7 +371,7 @@ private fun FingerprintScanner(
         ) {
             Icon(
                 imageVector = Icons.Rounded.Fingerprint,
-                contentDescription = stringResource(R.string.cd_fingerprint),
+                contentDescription = stringResource(R.string.cd_biometric),
                 tint = AccentLavender.copy(alpha = if (active) iconAlpha else 0.9f),
                 modifier = Modifier.size(52.dp),
             )
@@ -472,7 +471,7 @@ private fun StatusLine(state: LockScreenUiState) {
             )
 
             else -> Text(
-                text = stringResource(R.string.lock_tap_fingerprint),
+                text = stringResource(R.string.lock_tap_biometric),
                 style = MaterialTheme.typography.bodyMedium,
                 color = TextSecondary,
                 textAlign = TextAlign.Center,

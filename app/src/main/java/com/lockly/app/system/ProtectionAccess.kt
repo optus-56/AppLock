@@ -11,7 +11,6 @@ import android.os.PowerManager
 import android.os.Process
 import android.provider.Settings
 import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_WEAK
 import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.core.app.NotificationManagerCompat
@@ -103,10 +102,10 @@ object ProtectionAccess {
         return result == BiometricManager.BIOMETRIC_SUCCESS
     }
 
-    /** BIOMETRIC_STRONG | DEVICE_CREDENTIAL is only a valid combination on API 30+. */
+    /** Accept Class 2+ biometrics (including supported face sensors) and keep PIN fallback. */
     fun allowedAuthenticators(): Int =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            BIOMETRIC_STRONG or DEVICE_CREDENTIAL
+            BIOMETRIC_WEAK or DEVICE_CREDENTIAL
         } else {
             BIOMETRIC_WEAK
         }
@@ -167,7 +166,7 @@ object ProtectionAccess {
             Intent(Settings.ACTION_BIOMETRIC_ENROLL).apply {
                 putExtra(
                     Settings.EXTRA_BIOMETRIC_AUTHENTICATORS_ALLOWED,
-                    BIOMETRIC_STRONG,
+                    BIOMETRIC_WEAK,
                 )
             }
         } else {

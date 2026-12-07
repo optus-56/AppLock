@@ -51,7 +51,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Theme.Lockly.LockScreen: black window, no preview, no open animation (see lockly_additions.xml). -->
+        <!-- Black starting window and no open animation (see values/themes.xml). -->
         <activity
             android:name=".ui.lockscreen.LockActivity"
             android:excludeFromRecents="true"

@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.lockly.app.R
 import com.lockly.app.ui.theme.AccentLavender
-import com.lockly.app.ui.theme.LocklyOutline
 import com.lockly.app.ui.theme.TextPrimary
 import com.lockly.app.ui.theme.TextSecondary
 

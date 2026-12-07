@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.util.Log
-import android.view.Choreographer
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.SystemBarStyle
@@ -23,10 +22,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.getSystemService
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.view.doOnPreDraw
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
 import com.lockly.app.LocklyApplication
 import com.lockly.app.R
 import com.lockly.app.data.preferences.LockRepository
@@ -38,6 +39,7 @@ import com.lockly.app.security.BiometricEvent
 import com.lockly.app.system.ProtectionAccess
 import com.lockly.app.ui.theme.LocklyTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -83,6 +85,8 @@ class LockActivity : FragmentActivity() {
     private var credentialInFlight = false
     private var lastCredentialAttemptAt = 0L
     private var resumeGeneration = 0
+    private var successJob: Job? = null
+    private var targetGeneration = 0
 
     private var uiState by mutableStateOf(LockScreenUiState())
 
@@ -160,10 +164,17 @@ class LockActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         val packageName = intent.getStringExtra(EXTRA_PACKAGE).orEmpty()
-        if (packageName.isBlank() || packageName == targetPackage) return
+        if (packageName.isBlank()) return
+        // A credential result must stay attached to the app named in its prompt.
+        if (credentialInFlight) return
+        if (packageName == targetPackage && !completed) {
+            setIntent(intent)
+            return
+        }
 
+        setIntent(intent)
+        successJob?.cancel()
         authenticator.cancel()
         authInFlight = false
         completed = false
@@ -177,9 +188,12 @@ class LockActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         resumeGeneration++
-        // Remove the accessibility cover as soon as the first lock-screen frames are drawn.
-        Choreographer.getInstance().postFrameCallback {
-            Choreographer.getInstance().postFrameCallback { LockCover.hide() }
+        // Wait for an actual draw, rather than counting vsync callbacks while startup is busy.
+        // The next animation callback runs after this frame has been submitted for display.
+        window.decorView.doOnPreDraw { view ->
+            view.postOnAnimation {
+                if (!isFinishing && !isDestroyed) LockCover.hide()
+            }
         }
         if (completed) return
 
@@ -205,7 +219,7 @@ class LockActivity : FragmentActivity() {
                 // The user may have just returned from adding a screen lock.
                 updateState(
                     phase = LockPhase.IDLE,
-                    messageRes = R.string.lock_tap_fingerprint,
+                    messageRes = R.string.lock_tap_biometric,
                     deviceSecure = true,
                     biometricAvailable = authenticator.canAuthenticate() ==
                         BiometricManager.BIOMETRIC_SUCCESS,
@@ -233,7 +247,13 @@ class LockActivity : FragmentActivity() {
             "stopped changingConfig=$isChangingConfigurations completed=$completed " +
                 "credential=$credentialInFlight phase=${uiState.phase}",
         )
-        if (isChangingConfigurations || completed) return
+        if (isChangingConfigurations) return
+        if (completed) {
+            // Leaving during the success message cancels any pending authorization.
+            successJob?.cancel()
+            if (!isFinishing) finish()
+            return
+        }
         if (credentialInFlight) {
             val generation = resumeGeneration
             lifecycleScope.launch {
@@ -267,6 +287,7 @@ class LockActivity : FragmentActivity() {
      * otherwise they are loaded off the main thread and filled in once ready.
      */
     private fun loadTarget(packageName: String) {
+        targetGeneration++
         targetPackage = packageName
 
         val cachedLabel = IconCache.label(packageName)
@@ -285,7 +306,7 @@ class LockActivity : FragmentActivity() {
             appLabel = appLabel,
             appIcon = cachedIcon,
             phase = if (deviceSecure) LockPhase.IDLE else LockPhase.BLOCKED,
-            messageRes = if (deviceSecure) R.string.lock_tap_fingerprint else R.string.lock_no_screen_lock_body,
+            messageRes = if (deviceSecure) R.string.lock_tap_biometric else R.string.lock_no_screen_lock_body,
             showCredentialFallback = Build.VERSION.SDK_INT < Build.VERSION_CODES.R,
             deviceSecure = deviceSecure,
         )
@@ -369,11 +390,13 @@ class LockActivity : FragmentActivity() {
             biometricAvailable = true,
         )
 
+        val generation = targetGeneration
         authenticator.authenticate(
             title = getString(R.string.lock_biometric_prompt_title, appLabel),
             subtitle = getString(R.string.lock_biometric_prompt_subtitle),
             description = getString(R.string.lock_biometric_prompt_description),
         ) { event ->
+            if (generation != targetGeneration || isFinishing || isDestroyed) return@authenticate
             authInFlight = false
             debug("auth event=$event")
             when (event) {
@@ -506,19 +529,19 @@ class LockActivity : FragmentActivity() {
         credentialInFlight = false
         authenticator.cancel()
         updateState(phase = LockPhase.SUCCESS, messageRes = R.string.lock_unlocked)
-        lifecycleScope.launch {
+        successJob = lifecycleScope.launch {
+            delay(SUCCESS_VISIBLE_MS)
             // Re-check the persisted policy before granting access: protection may have been
             // switched off or this app unselected while the prompt was open. Also refuse to
             // authorize if the screen went off, which always requires a new verification.
             val settings = lockRepository.currentSettings()
             val interactive = getSystemService<PowerManager>()?.isInteractive != false
-            if (interactive &&
+            if (!isFinishing && interactive && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
                 settings.protectionEnabled &&
                 targetPackage in settings.lockedPackages
             ) {
                 appLockManager.authorize(targetPackage)
             }
-            delay(SUCCESS_VISIBLE_MS)
             finish()
         }
     }
@@ -579,12 +602,15 @@ class LockActivity : FragmentActivity() {
     companion object {
         private const val TAG = "LocklyLock"
         private const val EXTRA_PACKAGE = "extra_package"
-        private const val AUTO_PROMPT_DELAY_MS = 260L
+        private const val AUTO_PROMPT_DELAY_MS = 100L
         private const val CREDENTIAL_RETRY_GUARD_MS = 1_200L
         private const val CREDENTIAL_WATCHDOG_MS = 90_000L
         private const val SUCCESS_VISIBLE_MS = 380L
 
-        fun createIntent(context: android.content.Context, packageName: String): Intent =
+        fun createIntent(
+            context: android.content.Context,
+            packageName: String,
+        ): Intent =
             Intent(context, LockActivity::class.java).apply {
                 putExtra(EXTRA_PACKAGE, packageName)
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

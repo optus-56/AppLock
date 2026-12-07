@@ -19,7 +19,6 @@ data class AppListUiState(
     val filteredApps: List<InstalledApp> = emptyList(),
     val lockedPackages: Set<String> = emptySet(),
     val query: String = "",
-    val protectionEnabled: Boolean = false,
 ) {
     val installedCount: Int get() = apps.size
     val protectedCount: Int get() = apps.count { it.packageName in lockedPackages }
@@ -55,7 +54,6 @@ class AppListViewModel(
             filteredApps = filtered,
             lockedPackages = settings.lockedPackages,
             query = searchQuery,
-            protectionEnabled = settings.protectionEnabled,
         )
     }.stateIn(
         scope = viewModelScope,

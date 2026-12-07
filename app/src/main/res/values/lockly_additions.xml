@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="Theme.Lockly.LockScreen" parent="Theme.Lockly.Lock">
-        <item name="android:windowBackground">@color/lockly_black</item>
-        <item name="android:windowIsTranslucent">false</item>
-        <item name="android:windowDisablePreview">true</item>
-        <item name="android:windowAnimationStyle">@null</item>
-    </style>
-</resources>

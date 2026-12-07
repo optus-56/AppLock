@@ -76,13 +76,6 @@ class InstalledAppsRepository(
         }
     }
 
-    suspend fun installedPackages(): Set<String> =
-        loadApps().mapTo(HashSet()) { it.packageName }
-
-    fun invalidate() {
-        cachedAt = 0L
-    }
-
     /**
      * Launchers, Settings, and Lockly itself cannot be locked: locking a launcher breaks
      * "Close protected app" (Home) into a loop, and locking Settings can strand the user.

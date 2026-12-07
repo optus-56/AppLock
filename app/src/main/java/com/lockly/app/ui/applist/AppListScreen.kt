@@ -52,7 +52,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lockly.app.R
 import com.lockly.app.data.model.InstalledApp
 import com.lockly.app.ui.components.AppIcon
-import com.lockly.app.ui.components.LocklyCard
 import com.lockly.app.ui.components.LocklyToggle
 import com.lockly.app.ui.components.ScreenHeader
 import com.lockly.app.ui.theme.AccentLavender

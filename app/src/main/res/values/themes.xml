@@ -18,4 +18,12 @@
         <item name="android:windowDisablePreview">true</item>
         <item name="android:windowBackground">@color/lockly_black</item>
     </style>
+
+    <style name="Theme.Lockly.LockScreen" parent="Theme.Lockly.Lock">
+        <item name="android:windowBackground">@color/lockly_black</item>
+        <item name="android:windowIsTranslucent">false</item>
+        <!-- Show the opaque black starting window while the activity is created. -->
+        <item name="android:windowDisablePreview">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
 </resources>

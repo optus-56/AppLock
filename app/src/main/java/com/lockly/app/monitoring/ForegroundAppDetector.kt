@@ -1,6 +1,7 @@
 package com.lockly.app.monitoring
 
 import android.app.usage.UsageEvents
+import android.app.usage.UsageEventsQuery
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Build
@@ -21,9 +22,8 @@ data class ForegroundPollResult(
 /**
  * Reads the most recent foreground activity transitions from UsageStatsManager.
  *
- * A foreground service polls this every few hundred milliseconds. Usage events are the only
- * Play-policy-friendly, general-purpose foreground signal available to an ordinary app; it
- * requires the user to grant Usage access.
+ * A foreground service polls this while the screen is on. Usage access must be granted by
+ * the user. Events report activity resumes after they happen, rather than intercepting launches.
  */
 class ForegroundAppDetector(
     private val context: Context,
@@ -50,22 +50,30 @@ class ForegroundAppDetector(
         }
         lastQueryWallMillis = now
 
-        val events: UsageEvents = try {
-            manager.queryEvents(begin, now)
-        } catch (_: SecurityException) {
-            Log.w(TAG, "Usage access is not available")
-            return ForegroundPollResult(emptyList(), null, now)
-        } catch (_: Exception) {
-            Log.w(TAG, "Could not query usage events")
-            return ForegroundPollResult(emptyList(), null, now)
-        }
-
         val resumeEventType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             UsageEvents.Event.ACTIVITY_RESUMED
         } else {
             @Suppress("DEPRECATION")
             UsageEvents.Event.MOVE_TO_FOREGROUND
         }
+
+        val events: UsageEvents = try {
+            if (Build.VERSION.SDK_INT >= 35) {
+                manager.queryEvents(
+                    UsageEventsQuery.Builder(begin, now)
+                        .setEventTypes(resumeEventType)
+                        .build(),
+                )
+            } else {
+                manager.queryEvents(begin, now)
+            }
+        } catch (_: SecurityException) {
+            Log.w(TAG, "Usage access is not available")
+            return ForegroundPollResult(emptyList(), null, now)
+        } catch (_: Exception) {
+            Log.w(TAG, "Could not query usage events")
+            return ForegroundPollResult(emptyList(), null, now)
+        } ?: return ForegroundPollResult(emptyList(), null, now)
 
         val event = UsageEvents.Event()
         val rawTransitions = ArrayList<ForegroundSample>()
